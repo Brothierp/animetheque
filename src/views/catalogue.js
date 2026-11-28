@@ -49,7 +49,8 @@ function compute() {
   view = A.filter(a => {
     if (a.adult !== adult) return false;
     if (a.status === UP && !S.upcoming && !S.status.has(UP)) return false;
-    if (S.lang === "FE" && !a.lang) return false;
+    // recherche par nom : le filtre par défaut « Dispo en FR ou EN » ne cache pas les titres cherchés
+    if (S.lang === "FE" && !a.lang && !qs.length) return false;
     if (S.lang === "F" && !a.lang.includes("F")) return false;
     if (S.lang === "E" && !a.lang.includes("E")) return false;
     if (S.lang === "both" && a.lang !== "FE") return false;
@@ -100,7 +101,7 @@ function activeChips() {
   const L = [];
   const add = (label, key, extra = "") => L.push(`<button type="button" class="achip" data-rm="${key}"${extra}>${esc(label)} <span aria-hidden="true">×</span></button>`);
   if (S.q) add(`« ${S.q} »`, "q");
-  if (S.lang !== "any") add({ FE: "Dispo en FR ou EN", F: "Dispo en FR", E: "Dispo en EN", both: "Dispo en FR et EN" }[S.lang], "lang");
+  if (S.lang !== "any" && !(S.lang === "FE" && norm(S.q))) add({ FE: "Dispo en FR ou EN", F: "Dispo en FR", E: "Dispo en EN", both: "Dispo en FR et EN" }[S.lang], "lang");
   if (S.chara) add(`Personnage : ${S.chara}`, "chara");
   S.genreIn.forEach(i => add(tr("genres", T.genres[i]), "genreIn:" + i));
   S.genreEx.forEach(i => add("sans " + tr("genres", T.genres[i]), "genreEx:" + i));
