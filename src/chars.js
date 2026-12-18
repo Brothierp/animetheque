@@ -112,6 +112,92 @@ export function similarChars(c, n = 14, adultOk = false) {
   return out.sort((x, y) => y[0] - x[0]).slice(0, n).map(x => x[1]);
 }
 
+// ---------- Recherche ----------
+/** Texte « replié » : sans accents ni ponctuation, et sans voyelles longues japonaises (Shouto = Shoto, Gojou = Gojo, Yuuji = Yuji). */
+export const fold = s => norm(s).replace(/ou|oo|uu|aa|ii|ee|oh(?=\s|$)/g, m => m[0]);
+const F = Symbol("fold");
+function folded(c) {
+  if (!c[F]) {
+    const name = fold(c.name || ""), alt = fold([c.native, ...c.alt].join(" "));
+    c[F] = { name, toks: name.split(" ").filter(Boolean), alt, atoks: alt.split(" ").filter(Boolean) };
+  }
+  return c[F];
+}
+const AF = new WeakMap();   // animé → titres repliés
+const animeFold = a => { let v = AF.get(a); if (v === undefined) { v = fold([a.romaji, a.english, ...(a.syn || [])].join(" ")); AF.set(a, v); } return v; };
+
+// Vocabulaire des noms (pour corriger les fautes de frappe), reconstruit quand l'index complet arrive.
+let vocab = null, vocabSize = 0;
+function vocabulary() {
+  if (!vocab || vocabSize !== CH.length) { vocab = new Set(); for (const c of CH) for (const t of folded(c).toks) if (t.length >= 3) vocab.add(t); vocabSize = CH.length; }
+  return vocab;
+}
+function close(a, b, max) {   // distance d'édition (Levenshtein) ≤ max ?
+  if (Math.abs(a.length - b.length) > max) return false;
+  let prev = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    const cur = [i]; let best = i;
+    for (let j = 1; j <= b.length; j++) { cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); if (cur[j] < best) best = cur[j]; }
+    if (best > max) return false;
+    prev = cur;
+  }
+  return prev[b.length] <= max;
+}
+function fuzzyTokens(w) {
+  const max = w.length >= 7 ? 2 : 1, out = new Set();
+  for (const t of vocabulary()) if (t[0] === w[0] && close(w, t, max)) out.add(t);   // même première lettre : rapide et peu de faux amis
+  return out;
+}
+
+/** Score d'un mot de la recherche pour un personnage (plus petit = meilleur ; -1 = absent). */
+function wordScore(c, w, fz) {
+  const f = folded(c);
+  if (f.toks.includes(w)) return 0;                                  // mot exact du nom
+  if (f.toks.some(t => t.startsWith(w))) return 1;                   // début d'un mot du nom
+  if (f.name.includes(w)) return 2;                                  // ailleurs dans le nom
+  if (f.atoks.includes(w)) return 0.5;                               // surnom exact (« Kirito », « Endeavor »)
+  if (f.atoks.some(t => t.startsWith(w))) return 2.5;                // début d'un autre nom, surnom, nom japonais
+  if (f.alt.includes(w)) return 3.5;
+  if (w.length >= 3) for (const { a, role } of c.apps) if (animeFold(a).includes(w)) return role === "M" ? 4 : role === "S" ? 4.5 : 5;   // titre de l'animé
+  if (fz && fz.size && f.toks.some(t => fz.has(t))) return 6;        // faute de frappe probable
+  return -1;
+}
+
+/**
+ * Recherche de personnages, triée par pertinence puis popularité.
+ * Comprend : nom dans n'importe quel ordre (« Gojo Satoru »), début de nom (« todo »), surnoms (« Straw Hat »),
+ * variantes d'écriture (Shoto / Shouto), nom de l'animé (« Levi Attack on Titan », « Naruto »), petites fautes (« Kakashy »).
+ */
+export function searchChars(q, adultOk, limit = Infinity) {
+  const all = fold(q).split(" ").filter(Boolean);
+  if (!all.length) return null;
+  // mots très courts (« D. » de Monkey D. Luffy, « on », « of », « re »…) : facultatifs dès qu'il y a d'autres mots
+  let words = all.filter(w => w.length > 2), opt = all.filter(w => w.length <= 2);
+  if (!words.length) { words = opt; opt = []; }
+  const whole = all.join(" ");
+  const run = fuzzy => {
+    const fz = fuzzy ? words.map(w => (w.length >= 4 ? fuzzyTokens(w) : null)) : [];
+    const out = [];
+    for (const c of CH) {
+      let s = 0;
+      for (let i = 0; i < words.length; i++) { const v = wordScore(c, words[i], fz[i]); if (v < 0) { s = -1; break; } s += v; }
+      if (s < 0) continue;
+      for (const w of opt) if (wordScore(c, w) < 0) s += 0.5;
+      const f = folded(c);
+      if (all.length > 1 && (f.name === whole || f.toks.slice().reverse().join(" ") === whole)) s -= 3;   // nom complet exact, dans un sens ou dans l'autre
+      out.push([s + 0.6 * Math.log10(c.rank + 10), c]);   // à pertinence proche, les personnages les plus aimés d'abord
+    }
+    return out;
+  };
+  let hits = run(false);
+  if (hits.length < 8 && words.some(w => w.length >= 4)) {
+    const seen = new Set(hits.map(h => h[1].id));
+    hits = hits.concat(run(true).filter(h => !seen.has(h[1].id)));
+  }
+  return hits.filter(h => visibleApps(h[1], adultOk).length)
+    .sort((x, y) => x[0] - y[0]).slice(0, limit).map(h => h[1]);
+}
+
 // ---------- Détails en direct (AniList) ----------
 const cache = new Map();
 let extraP = null;
