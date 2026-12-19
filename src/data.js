@@ -147,3 +147,30 @@ export function ghibliBannerHTML(films, opts = {}) {
       ${opts.href ? `<em>Voir la collection →</em>` : ""}</span>
   </${opts.href ? "a" : "section"}>`;
 }
+
+// ---------- Nom anglais ----------
+// AniList n'a pas de titre anglais officiel pour environ la moitié des animés, mais beaucoup en ont un parmi
+// leurs « autres noms ». On repère celui qui est écrit en anglais (mots anglais courants, pas de particules japonaises).
+const EN_WORDS = new Set(`the of and a an in on to my your our their his her its is are was be been with from for at by it this that these those who what how why when where i you we they he she me us him them not all one two three
+new last first second third final season movie film part special episode chapter return returns rise fall falls heart hearts time times star stars sky sea ocean moon sun light dark darkness black white red blue green golden silver little big great good bad best
+secret secrets academy high school club brothers brother sisters sister family friend friends house home city town land island world worlds game games man woman men women children child boy boys girl girls cat cats dog angel angels ghost ghosts god gods goddess
+monster monsters knight knights witch witches wizard master teacher student students summer winter spring autumn rain snow fire water wind flower flowers garden dream dreams memories memory journey tale tales song songs music love lovers war wars story stories life lives
+king kings queen prince princess dragon dragons sword swords magic magical hero heroes demon demons lord lady adventure adventures legend legends battle beyond after before under over into out up down end beginning wish warrior warriors
+robot robots space planet galaxy future past days day night nights year years road way door gate tower castle kingdom empire detective police case cases mystery mysteries quest hunter hunters killer crime blood eyes eye hand hands kiss tears smile voice wings tree forest
+mountain river doctor maid butler chef cook food diary letter letters`.split(/\s+/));
+const JP_PARTICLES = new Set(["no", "wa", "ga", "wo", "ni", "kara", "made", "desu", "ka", "e", "yo", "ne"]);
+const LATIN = /^[A-Za-z0-9 :;,.!?'’&()\-/~+×"]+$/;
+/** Nom anglais repéré parmi les autres noms (seulement si AniList n'a pas de titre anglais officiel). */
+export function englishAlt(a) {
+  if (a.english) return "";
+  if (a._en !== undefined) return a._en;
+  let best = null;
+  for (const s of a.syn || []) {
+    if (!LATIN.test(s) || s.toLowerCase() === (a.romaji || "").toLowerCase()) continue;
+    const toks = s.toLowerCase().match(/[a-z']+/g) || [];
+    if (!toks.length || toks.some(t => JP_PARTICLES.has(t))) continue;
+    const n = toks.filter(t => EN_WORDS.has(t)).length, r = n / toks.length;
+    if (n >= 1 && r >= 0.5 && (toks.length >= 2 || toks[0].length > 3) && (!best || r > best[0])) best = [r, s];
+  }
+  return (a._en = best ? best[1] : "");
+}

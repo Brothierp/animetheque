@@ -15,7 +15,7 @@ for pass in 1 2; do     # deux passages : les scripts doivent pouvoir être rela
   done
 done
 echo "migrations : OK (appliquées puis relancées)"
-cat "$D"/[0-9]-*.sql | psql -X -q -t -v ON_ERROR_STOP=0 2>&1 \
+cat $(ls "$D"/[0-9]*-*.sql | sort -V) | psql -X -q -t -v ON_ERROR_STOP=0 2>&1 \
   | grep -v '^\s*$' | grep -v 'set_config\|NOTICE\|CONTEXT\|PL/pgSQL\|SQL statement\|SQL function\|wal_level\|logical' \
   | grep -vE '^ ?[0-9a-f]{8}-[0-9a-f]{4}-' \
   | sed -E 's#^psql:[^:]*:[0-9]+: ##; s#[0-9]{2}/[0-9]{2} [0-9]{2}:[0-9]{2}#JJ/MM HH:MM#g' > "$D/.resultat.txt"

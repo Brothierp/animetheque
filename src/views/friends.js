@@ -1,5 +1,6 @@
 // Vue « Amis » : messages, amis (ajout par pseudo, demandes, blocages), listes partagées,
 // conversation, page d'un membre, page d'une liste partagée ou commune.
+import { bannersOf, paintBanner } from "../banner.js";
 import { byId, A, norm, titleOf, coverStyle, hdUrl } from "../data.js";
 import { ME, adultAllowed, requireUser } from "../state.js";
 import { $, esc, fmt, grid, cover } from "../ui.js";
@@ -283,12 +284,14 @@ async function renderMember(el, uid) {
   const L = friend ? (await sharedLists()).filter(l => l.user_id === uid) : [];
   el.innerHTML = `<div class="page soc">
     <a class="back" href="#/amis/amis">← Amis</a>
+    <div class="pbanner" id="memberBanner" hidden></div>
     <section class="card2 idcard">${av(uid, "big")}<div class="who"><b>${esc(person(uid).username)}</b>
       <span class="hint">${friend ? `Ami·e depuis le ${new Date(rel.since).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" })}` : rel ? "Demande d'ami en cours" : "Vous n'êtes pas amis"}</span>
       <div class="avbtns">${friend ? `<a class="btn sm primary" href="#/amis/chat/${uid}">💬 Écrire</a><button type="button" class="btn sm" data-m="remove">Retirer des amis</button>` : ""}
         <button type="button" class="btn sm" data-m="block">Bloquer</button><button type="button" class="btn sm danger-o" data-m="report">Signaler</button></div></div></section>
     ${friend ? `<h2 class="soc-h">Ses listes partagées</h2>${L.length ? await listCards(L) : `<p class="hint">${esc(person(uid).username)} ne partage aucune liste pour l'instant.</p>`}` : ""}
   </div>`;
+  bannersOf([uid]).then(m => paintBanner($("memberBanner"), m.get(uid))).catch(() => {});
   el.querySelector(".idcard").addEventListener("click", async e => {
     const b = e.target.closest("[data-m]"); if (!b) return; const name = person(uid).username;
     try {

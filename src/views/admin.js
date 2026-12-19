@@ -81,7 +81,7 @@ const admTabs = () => {
     ${ME.isAdmin ? `<a href="#/admin" class="${tab === "comptes" ? "on" : ""}">👤 Comptes</a>
     <a href="#/admin/suggestions" class="${tab === "suggestions" ? "on" : ""}">💡 Suggestions${c.admin_feedback ? ` <span class="nb">${c.admin_feedback}</span>` : ""}</a>` : ""}
     <a href="#/admin/signalements" class="${tab === "signalements" ? "on" : ""}">🚩 Signalements${c.admin_reports ? ` <span class="nb">${c.admin_reports}</span>` : ""}</a>
-    <a href="#/admin/fanarts" class="${tab === "fanarts" ? "on" : ""}">🎨 Images${pendingFa + pendingChat ? ` <span class="nb">${pendingFa + pendingChat}</span>` : ""}</a></nav>`;
+    <a href="#/admin/fanarts" class="${tab === "fanarts" ? "on" : ""}">🎨 Images${pendingFa + pendingChat + pendingBan ? ` <span class="nb">${pendingFa + pendingChat + pendingBan}</span>` : ""}</a></nav>`;
 };
 
 // ---------- Suggestions ----------
@@ -160,8 +160,32 @@ async function paintAgeBoxes() {
   }
 }
 
+// ---------- Bannières de profil (images personnelles) ----------
+async function renderBanners(el) {
+  const { data: L, error } = await supabase.rpc("admin_banners", { p_status: "pending" });
+  if (error) { $("admFa").innerHTML = `<div class="empty"><p>Lance le script SQL 20261219010000 pour activer les bannières personnelles.</p></div>`; return; }
+  const urls = await Promise.all((L || []).map(b => supabase.storage.from("banners").createSignedUrl(b.path, 3600).then(r => (r.data && r.data.signedUrl) || "").catch(() => "")));
+  $("admFa").innerHTML = `<p class="hint">Images envoyées par les membres pour la bannière de leur profil. En attendant ta décision, seul leur auteur les voit. Refuser retire la bannière du profil.</p>`
+    + ((L || []).length ? `<div class="adm-ban">${L.map((b, i) => `<article class="aban" data-u="${b.user_id}">
+      <a href="${esc(urls[i])}" target="_blank" rel="noopener"><img src="${esc(urls[i])}" alt="" loading="lazy"></a>
+      <div><p>${b.ai_score != null ? `<span class="ai-sc${b.ai_score >= 0.5 ? " hi" : ""}" title="Analyse automatique avant l'envoi">🤖 ${Math.round(b.ai_score * 100)} % suspect</span> ` : ""}<b>${esc(b.username || "Membre")}</b> <span class="hint">· ${new Date(b.created_at).toLocaleString("fr-FR")}</span></p>
+        <div class="rep-act"><button type="button" class="btn sm primary" data-bn="approved">✓ Valider</button><button type="button" class="btn sm danger-o" data-bn="rejected">Refuser</button></div></div></article>`).join("")}</div>`
+      : `<div class="empty"><p>Aucune bannière en attente 👍</p></div>`);
+  $("admFa").onclick = async e => {
+    const b = e.target.closest("[data-bn]"); if (!b) return;
+    const uid = b.closest(".aban").dataset.u, st = b.dataset.bn;
+    const reason = st === "rejected" ? prompt("Motif du refus (facultatif) :", "Image non conforme") : null;
+    if (st === "rejected" && reason === null) return;
+    const { error: err } = await supabase.rpc("admin_review_banner", { p_user: uid, p_status: st, p_reason: reason });
+    if (err) { toast(socialError(err)); return; }
+    toast(st === "approved" ? "Bannière validée" : "Bannière refusée");
+    pendingBan = await pendingBanners(); renderFanarts(el);
+  };
+}
+const pendingBanners = () => supabase ? supabase.rpc("admin_pending_banners").then(r => (r.error ? 0 : r.data || 0), () => 0) : Promise.resolve(0);
+
 // ---------- Images des conversations avec un mineur ----------
-let pendingChat = 0;
+let pendingChat = 0, pendingBan = 0;
 async function renderChatImages(el) {
   let L;
   try { L = await adminChatImages("pending"); } catch { $("admFa").innerHTML = `<div class="empty"><p>Lance le script SQL 20261117030000 pour activer les images dans les conversations.</p></div>`; return; }
@@ -187,10 +211,11 @@ async function renderChatImages(el) {
 let faStatus = "pending";
 async function renderFanarts(el) {
   el.innerHTML = `<div class="page"><div class="cat-top"><div><h1>Administration</h1><div class="count">Fan arts : rien n'est publié sans ta validation.</div></div></div>${admTabs()}
-    <div class="sp-tabs adm-fst">${[["pending", "À vérifier"], ["approved", "Publiés"], ["rejected", "Refusés"], ["chat", `Images du chat${pendingChat ? ` (${pendingChat})` : ""}`]].map(([k, v]) => `<button type="button" data-fs="${k}" class="${faStatus === k ? "on" : ""}">${v}</button>`).join("")}</div>
+    <div class="sp-tabs adm-fst">${[["pending", "À vérifier"], ["approved", "Publiés"], ["rejected", "Refusés"], ["chat", `Images du chat${pendingChat ? ` (${pendingChat})` : ""}`], ["banners", `Bannières${pendingBan ? ` (${pendingBan})` : ""}`]].map(([k, v]) => `<button type="button" data-fs="${k}" class="${faStatus === k ? "on" : ""}">${v}</button>`).join("")}</div>
     <div id="admFa"><p class="loading">Chargement…</p></div></div>`;
   el.querySelector(".adm-fst").addEventListener("click", e => { const b = e.target.closest("[data-fs]"); if (b) { faStatus = b.dataset.fs; renderFanarts(el); } });
   if (faStatus === "chat") return renderChatImages(el);
+  if (faStatus === "banners") return renderBanners(el);
   let L;
   try { L = await adminFanarts(faStatus); } catch { $("admFa").innerHTML = `<div class="empty"><p>Lance le script SQL 20261116020000 pour activer les fan arts.</p></div>`; return; }
   if (L.some(f => f.character_id && !charById.has(f.character_id))) await loadCharacters().catch(() => {});
@@ -233,7 +258,7 @@ export function render(el, sub) {
   if (!ME.isStaff) { el.innerHTML = `<div class="page"><div class="empty"><p>Cette page est réservée à l'équipe de modération du site.</p><a class="btn" href="#/">Retour à l'accueil</a></div></div>`; return; }
   tab = ["suggestions", "signalements", "fanarts"].includes(sub) ? sub : "comptes";
   if (!ME.isAdmin && (tab === "comptes" || tab === "suggestions")) tab = "signalements";   // modérateur
-  Promise.all([adminPending(), adminPendingChatImages()]).then(([n, c]) => { if (n !== pendingFa || c !== pendingChat) { pendingFa = n; pendingChat = c; const t = isShown() && root.querySelector(".tabs2"); if (t) t.outerHTML = admTabs(); } });
+  Promise.all([adminPending(), adminPendingChatImages(), pendingBanners()]).then(([n, c, bn]) => { if (n !== pendingFa || c !== pendingChat || bn !== pendingBan) { pendingFa = n; pendingChat = c; pendingBan = bn; const t = isShown() && root.querySelector(".tabs2"); if (t) t.outerHTML = admTabs(); } });
   if (tab !== "comptes") { ({ suggestions: renderSuggestions, signalements: renderReports, fanarts: renderFanarts })[tab](el).catch(err => { console.error(err); toast(socialError(err)); }); return; }
   el.innerHTML = `<div class="page">
     <div class="cat-top"><div><h1>Administration</h1><div class="count">Comptes inscrits. Les collections restent privées : seules ces informations sont visibles.</div></div>

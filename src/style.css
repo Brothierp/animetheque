@@ -1079,3 +1079,30 @@ td .age-box { margin-top: 4px } td .age-box .btn { padding: 2px 8px; font-size: 
 .ghb-txt em { font-style: normal; font-weight: 600; color: #a8e3a1; margin-top: 4px }
 a.ghb:hover { border-color: #6fbf73 } a.ghb:hover em { text-decoration: underline }
 @media (max-width: 640px) { .ghb-art img:nth-child(n+4) { display: none } .ghb-txt { padding: 18px } .ghb { min-height: 190px } }
+
+/* Bannière de profil */
+.pbanner { position: relative; height: clamp(120px, 22vw, 220px); border-radius: 18px 18px 0 0; overflow: hidden; background: linear-gradient(135deg, var(--violet-soft), var(--accent-soft)); border: 1px solid var(--line); border-bottom: 0 }
+.pbanner img { width: 100%; height: 100%; object-fit: cover; display: block }
+.pbanner.empty { height: 92px }
+.pbanner + .idcard, .pbanner + .pub-h { border-top-left-radius: 0; border-top-right-radius: 0; margin-top: 0 }
+.pbanner + .pub-h { padding: 14px 16px; border: 1px solid var(--line); border-top: 0; border-radius: 0 0 18px 18px; background: var(--panel) }
+.pbanner[hidden] + .pub-h { border: 0; padding: 0; background: none }
+.pb-act { position: absolute; right: 10px; bottom: 10px; display: flex; gap: 6px }
+.pb-act .btn { background: rgba(14, 11, 24, .75); backdrop-filter: blur(4px) }
+.pb-dlg { width: min(720px, calc(100vw - 24px)) }
+.pb-dlg .tabs2 { margin: 6px 0 10px }
+.pb-q { width: 100%; padding: 9px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg-2); color: var(--ink); font: inherit; margin-bottom: 10px }
+.pb-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; max-height: min(52vh, 460px); overflow: auto; padding: 2px }
+.pb-h { grid-column: 1 / -1; margin: 0 }
+.pb-it { display: grid; gap: 4px; padding: 0; border: 2px solid transparent; border-radius: 10px; background: none; color: var(--ink); cursor: pointer; text-align: left }
+.pb-it:hover { border-color: var(--accent) } .pb-it img { width: 100%; aspect-ratio: 2 / 3; object-fit: cover; border-radius: 8px; background: var(--chip) }
+.pb-it small { font-size: 11.5px; line-height: 1.25; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; padding: 0 2px 2px }
+.pb-f { display: flex; justify-content: flex-end; margin-top: 12px }
+.acc2 > .pbanner:not([hidden]) + .idcard { margin-top: -20px }
+.pbanner:not([hidden]) + .idcard { border-top: 0 }
+.pc-en { font-size: 11.5px; font-style: italic; color: var(--muted); margin-top: 1px; display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden }
+.d-en { margin: 4px 0 0; color: var(--muted); font-size: 14px } .d-en b { color: var(--ink); font-weight: 600 }
+.pb-st { position: absolute; left: 10px; top: 10px; font-size: 12.5px; padding: 4px 10px; border-radius: 999px; background: rgba(14, 11, 24, .8); color: var(--accent) }
+.pb-up { grid-column: 1 / -1; display: grid; gap: 10px; justify-items: start; padding: 6px 2px } .pb-up p { margin: 0 } .pb-msg { color: var(--accent) }
+.adm-ban { display: grid; gap: 14px } .aban { display: grid; gap: 8px; padding: 12px; border: 1px solid var(--line); border-radius: 14px; background: var(--panel) }
+.aban img { width: 100%; aspect-ratio: 3 / 1; object-fit: cover; border-radius: 10px; background: var(--chip) } .aban p { margin: 0 }
