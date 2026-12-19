@@ -24,7 +24,7 @@ function html() {
   const E = [...ME.entries.values()];
   return `<div class="page acc2">
     <div class="cat-top"><h1>Mon compte</h1><div class="cat-tools">${ME.isAdmin ? `<a class="btn primary" href="#/admin">Espace administrateur</a>` : ME.isStaff ? `<a class="btn primary" href="#/admin/signalements">Espace modération</a>` : ""}<button type="button" class="btn" id="signOut2">Se déconnecter</button></div></div>
-    <div class="pbanner empty" id="myBanner" hidden></div>
+    <div class="pbanner empty" id="myBanner"></div>
     <section class="card2 idcard">
       <span id="bigAvatar">${avatarHTML(null, name, "big")}</span>
       <div class="who"><b>${esc(name)}</b><span class="hint">${esc(u.email || "")}</span>
@@ -115,7 +115,7 @@ function bind() {
     try { await updateProfile({ public_profile: pp.checked }); toast(pp.checked ? "Ton profil est public : partage son lien 🌍" : "Ton profil n'est plus public"); render(root); }
     catch (err) { pp.checked = !pp.checked; toast(frError(err)); }
   });
-  const ps = $("pubShare"); if (ps) ps.addEventListener("click", () => shareLink(shareUrl("u", p.username), `Mon profil anime : ${p.username}`));
+  const ps = $("pubShare"); if (ps) ps.addEventListener("click", () => shareLink(shareUrl("u", ME.profile.username), `Mon profil anime : ${ME.profile.username}`));
   const sa = $("shareAct");
   if (sa) sa.addEventListener("change", async () => {
     try { await updateProfile({ share_activity: sa.checked }); toast(sa.checked ? "Ton activité est partagée avec tes amis" : "Ton activité n'est plus partagée"); }
@@ -177,11 +177,17 @@ export function render(el) {
   root = el;
   if (!ME.user) { el.innerHTML = gate("Mon compte", "Connecte-toi pour gérer ton profil, ton avatar et ton compte."); return; }
   if (!ME.ready || !ME.profile) { el.innerHTML = `<div class="page"><p class="loading">Chargement de ton compte…</p></div>`; return; }
-  el.innerHTML = html(); bind(); paintAvatar(); paintMyBanner();
+  el.innerHTML = html();
+  paintMyBanner();   // en premier : la bannière ne dépend pas du reste de la page
+  try { bind(); } catch (e) { console.error("compte", e); }
+  paintAvatar();
 }
 async function paintMyBanner() {
-  const m = await bannersOf([ME.user.id]);
-  if (isShown()) paintBanner($("myBanner"), m.get(ME.user.id) || {}, true, paintMyBanner);
+  const box = $("myBanner"); if (!box) return;
+  paintBanner(box, {}, true, paintMyBanner);              // bouton affiché tout de suite
+  const m = await bannersOf([ME.user.id]).catch(() => new Map());
+  const b = m.get(ME.user.id);
+  if (b && isShown()) paintBanner($("myBanner"), b, true, paintMyBanner);
 }
 onChange(what => {
   if (!isShown()) return;

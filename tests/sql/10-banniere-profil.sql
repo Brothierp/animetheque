@@ -52,3 +52,12 @@ select 'notification : ' || string_agg(kind, ', ') from public.notifications whe
 begin; set local role authenticated; select set_config('request.jwt.claim.sub', :'X', true);
 select public.admin_review_banner(:'X', 'rejected', 'Image hors sujet');
 select 'refusée : bannière=' || coalesce((select banner from public.profiles where user_id = :'X'), 'aucune'); commit;
+-- position de l'image dans la bannière
+begin; set local role authenticated; select set_config('request.jwt.claim.sub', :'X', true);
+update public.profiles set banner = 'a:154587', banner_pos = '40 25' where user_id = :'X';
+select 'position enregistrée : ' || banner_pos from public.profile_banners(array[:'X'::uuid]); commit;
+begin; set local role authenticated; select set_config('request.jwt.claim.sub', :'X', true);
+update public.profiles set banner_pos = '150 20' where user_id = :'X'; rollback;
+begin; set local role authenticated; select set_config('request.jwt.claim.sub', :'X', true);
+select public.submit_banner(:'X' || '/1734600000001.webp', 0);
+select 'nouvelle image : position=' || coalesce(banner_pos, 'centrée') from public.profile_banners(array[:'X'::uuid]); rollback;
