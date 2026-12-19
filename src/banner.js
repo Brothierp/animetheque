@@ -56,19 +56,62 @@ export async function paintBanner(box, b, editable = false, onChange = null) {
   box.hidden = false;
   box.className = "pbanner" + (src ? "" : " empty");
   const st = editable && b && b.banner === "u" ? b.upload_status : null;
-  box.innerHTML = (src ? `<img src="${esc(src)}" alt="" referrerpolicy="no-referrer">` : "")
+  const pos = posOf(b);
+  box.innerHTML = (src ? `<img src="${esc(src)}" alt="" referrerpolicy="no-referrer" draggable="false" style="object-position:${pos[0]}% ${pos[1]}%">` : "")
     + (st === "pending" ? `<span class="pb-st">⏳ En vérification : visible seulement par toi pour l'instant</span>` : "")
-    + (editable ? `<span class="pb-act"><button type="button" class="btn sm" data-banner="pick">🖼️ ${src ? "Changer la bannière" : "Ajouter une bannière"}</button>${b && b.banner ? `<button type="button" class="btn sm" data-banner="remove">Retirer</button>` : ""}</span>` : "");
+    + (editable ? `<span class="pb-act">${src ? `<button type="button" class="btn sm" data-banner="move">↕ Repositionner</button>` : ""}<button type="button" class="btn sm" data-banner="pick">🖼️ ${src ? "Changer la bannière" : "Ajouter une bannière"}</button>${b && b.banner ? `<button type="button" class="btn sm" data-banner="remove">Retirer</button>` : ""}</span>` : "");
   const img = box.querySelector("img"); if (img) img.onerror = () => { img.remove(); box.classList.add("empty"); };
   if (editable) box.onclick = async e => {
     const k = e.target.closest("[data-banner]"); if (!k) return;
+    if (k.dataset.banner === "move") return reposition(box, pos, onChange);
     if (k.dataset.banner === "pick") openPicker(async (v, uploaded) => { if (!uploaded) await save(v); onChange && onChange(); });
     else if (confirm("Retirer ta bannière ?")) { await save(null); onChange && onChange(); }
   };
 }
 
+const posOf = b => { const m = /^(\d+) (\d+)$/.exec((b && b.banner_pos) || ""); return m ? [+m[1], +m[2]] : [50, 50]; };
+
+/** Mode « repositionner » : on fait glisser l'image (souris ou doigt) pour choisir la partie visible. */
+function reposition(box, start, onChange) {
+  const img = box.querySelector("img"); if (!img) return;
+  let [x, y] = start;
+  box.classList.add("moving");
+  const act = box.querySelector(".pb-act"), old = act.innerHTML;
+  act.innerHTML = `<button type="button" class="btn sm primary" data-mv="ok">✓ Enregistrer</button><button type="button" class="btn sm" data-mv="cancel">Annuler</button>`;
+  const hint = document.createElement("span"); hint.className = "pb-hint"; hint.textContent = "Fais glisser l'image pour choisir la partie visible"; box.appendChild(hint);
+  const apply = () => { img.style.objectPosition = `${x}% ${y}%`; };
+  let drag = null;
+  const room = () => {   // débordement de l'image (en px) de chaque côté, selon son format et celui de la bannière
+    const bw = box.clientWidth, bh = box.clientHeight, k = Math.max(bw / img.naturalWidth, bh / img.naturalHeight);
+    return [img.naturalWidth * k - bw, img.naturalHeight * k - bh];
+  };
+  const down = e => { if (e.target.closest("button")) return; drag = { px: e.clientX, py: e.clientY, x, y, r: room() }; box.setPointerCapture(e.pointerId); e.preventDefault(); };
+  const move = e => {
+    if (!drag) return;
+    const [rx, ry] = drag.r;
+    if (rx > 1) x = Math.round(Math.min(100, Math.max(0, drag.x - (e.clientX - drag.px) / rx * 100)));
+    if (ry > 1) y = Math.round(Math.min(100, Math.max(0, drag.y - (e.clientY - drag.py) / ry * 100)));
+    apply();
+  };
+  const up = () => { drag = null; };
+  const stop = () => {
+    box.classList.remove("moving"); hint.remove(); act.innerHTML = old;
+    box.removeEventListener("pointerdown", down); box.removeEventListener("pointermove", move); box.removeEventListener("pointerup", up); box.removeEventListener("pointercancel", up);
+    box.onclick = saved;
+  };
+  box.addEventListener("pointerdown", down); box.addEventListener("pointermove", move); box.addEventListener("pointerup", up); box.addEventListener("pointercancel", up);
+  const saved = box.onclick;
+  box.onclick = async e => {
+    const b = e.target.closest("[data-mv]"); if (!b) return;
+    if (b.dataset.mv === "cancel") { [x, y] = start; apply(); stop(); return; }
+    const { error } = await supabase.from("profiles").update({ banner_pos: `${x} ${y}` }).eq("user_id", ME.user.id);
+    if (error) { toast(/banner_pos|42703|PGRST204/.test(error.message + error.code) ? "Le repositionnement sera disponible après la mise à jour de la base de données (script 20261219020000)." : "La position n'a pas pu être enregistrée."); return; }
+    toast("Position enregistrée"); stop(); onChange && onChange();
+  };
+}
+
 async function save(banner) {
-  const { error } = await supabase.from("profiles").update({ banner }).eq("user_id", ME.user.id);
+  const { error } = await supabase.from("profiles").update({ banner, ...(banner ? { banner_pos: null } : {}) }).eq("user_id", ME.user.id);
   if (error) {
     toast(/banner_fanart/.test(error.message) ? "Seul un de tes fan arts publiés (hors 18+) peut servir de bannière."
       : /banner|42703|PGRST204/.test(error.message + error.code) ? "La bannière sera disponible après la mise à jour de la base de données (script 20261219000000)."
@@ -105,7 +148,7 @@ function openPicker(onPick) {
   };
   const showUpload = () => {
     if (tooYoungYear(ME.profile && ME.profile.birth_year)) { grid.innerHTML = `<p class="hint">🔒 Envoyer une image est réservé aux 15 ans et plus.</p>`; return; }
-    grid.innerHTML = `<div class="pb-up"><p>Choisis une image (JPG, PNG ou WebP). Elle sera recadrée au format bannière (3 × 1).</p>
+    grid.innerHTML = `<div class="pb-up"><p>Choisis une image (JPG, PNG ou WebP). Tu pourras ensuite la faire glisser pour choisir la partie visible.</p>
       <label class="btn primary" for="pbFile">📷 Choisir une image</label><input type="file" id="pbFile" accept="image/jpeg,image/png,image/webp" hidden>
       <p class="hint">L'image est d'abord analysée sur ton appareil, puis vérifiée par l'équipe de modération : tu la vois tout de suite, les autres membres la verront une fois validée. Pas de contenu choquant, sexuel ou violent, ni de photo d'une autre personne sans son accord.</p>
       <p class="pb-msg" id="pbMsg"></p></div>`;
@@ -132,14 +175,15 @@ function openPicker(onPick) {
   dlg.addEventListener("close", () => dlg.remove());
 }
 
-/** Recadre au format 3 × 1 (1500 × 500), analyse, envoie, puis fait de l'image la bannière (en vérification). */
+/** Réduit l'image (1600 px au plus), l'analyse, l'envoie, puis fait de l'image la bannière (en vérification). */
 async function uploadBanner(file) {
   if (!/^image\/(jpeg|png|webp)$/.test(file.type)) throw new Error("format");
   if (file.size > 15 * 1024 * 1024) throw new Error("trop_lourd");
   const bmp = await createImageBitmap(file);
-  const W = 1500, H = 500, k = Math.max(W / bmp.width, H / bmp.height), sw = W / k, sh = H / k;
+  // image entière, réduite à 1600 px au plus : on choisit ensuite la partie visible en la faisant glisser
+  const k = Math.min(1, 1600 / Math.max(bmp.width, bmp.height)), W = Math.round(bmp.width * k), H = Math.round(bmp.height * k);
   const c = document.createElement("canvas"); c.width = W; c.height = H;
-  c.getContext("2d").drawImage(bmp, (bmp.width - sw) / 2, (bmp.height - sh) / 2, sw, sh, 0, 0, W, H);
+  c.getContext("2d").drawImage(bmp, 0, 0, W, H);
   bmp.close && bmp.close();
   const ai = await scanImage(c);
   if (ai && ai.score >= NSFW.BLOCK) throw new Error("nsfw");

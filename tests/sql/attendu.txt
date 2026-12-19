@@ -294,3 +294,6 @@ file de vérification (admin) : 1 · Alice
 image perso validée (amie) : chemin=true
 notification : banner_approved
 refusée : bannière=aucune
+position enregistrée : 40 25
+ERROR:  new row for relation "profiles" violates check constraint "profiles_banner_pos_check"
+nouvelle image : position=centrée
