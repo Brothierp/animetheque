@@ -6,7 +6,7 @@
 
 alter table public.profiles add column if not exists banner text;
 alter table public.profiles drop constraint if exists profiles_banner_check;
-alter table public.profiles add constraint profiles_banner_check check (banner ~ '^(a:[0-9]{1,9}|f:[0-9a-f-]{36})$');
+alter table public.profiles add constraint profiles_banner_check check (banner ~ '^(a:[0-9]{1,9}|f:[0-9a-f-]{36}|u)$');   -- « u » : image personnelle (20261219010000)
 grant update (banner) on public.profiles to authenticated;
 
 create or replace function public.profiles_banner_check() returns trigger
@@ -24,6 +24,8 @@ create trigger profiles_banner_check before insert or update of banner on public
 
 -- Bannières visibles : la sienne, celles de ses amis, et celles des profils publics.
 -- Le chemin du fan art est renvoyé seulement s'il est toujours publié (sinon : pas de bannière).
+drop function if exists public.public_profile_banner(text);   -- recréées (avec plus de colonnes) par 20261219010000
+drop function if exists public.profile_banners(uuid[]);
 create or replace function public.profile_banners(ids uuid[])
 returns table (user_id uuid, banner text, fanart_path text)
 language sql stable security definer set search_path = '' as $$

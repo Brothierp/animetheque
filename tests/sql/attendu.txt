@@ -286,3 +286,11 @@ vue par Hugo (sans lien) : 0
 vue sur le profil public : 1
 fan art retiré : chemin=aucun
 bannière du profil public « alice » : f:88888888-0000-0000-0000-000000000001
+image perso (auteur) : u pending chemin=true
+image perso en attente (amie) : chemin=aucun
+ERROR:  not_admin
+ERROR:  invalid_path
+file de vérification (admin) : 1 · Alice
+image perso validée (amie) : chemin=true
+notification : banner_approved
+refusée : bannière=aucune

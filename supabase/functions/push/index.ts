@@ -74,6 +74,8 @@ async function notification(id: number) {
     comment_like: ["Ton avis plaît 👍", `${who} a trouvé ton avis utile`, `/#/anime/${n.ref}`],
     age_flag: ["Ton compte a été ajusté 🛡️", "L'équipe de modération a ajusté les accès de ton compte selon ton âge", "/#/compte"],
     age_flag_removed: ["Accès rétablis 🛡️", "Les accès de ton compte ont été rétablis", "/#/compte"],
+    banner_approved: ["Bannière validée 🖼️", "Ta bannière est maintenant visible par les autres membres", "/#/compte"],
+    banner_rejected: ["Bannière refusée", "Ta bannière n'a pas été acceptée : choisis une autre image", "/#/compte"],
     test: ["Ça marche ! 🔔", "Les notifications de l'Animéthèque sont activées sur cet appareil.", "/#/compte"],
   };
   const [title, body, url] = m[n.kind] || ["Animéthèque", "Nouvelle notification", "/"];

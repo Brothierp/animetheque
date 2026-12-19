@@ -1,5 +1,5 @@
 // Vue « Mon compte » : avatar, pseudo, informations, mot de passe, suppression du compte.
-import { bannersOf, paintBanner } from "../banner.js";
+import { bannersOf, paintBanner, removeAllBanners } from "../banner.js";
 import { supabase } from "../supabase.js";
 import { ME, updateProfile, setProfileLocal, onChange } from "../state.js";
 import { frError, signOut } from "../auth.js";
@@ -159,6 +159,7 @@ function bind() {
     const btn = e.target.querySelector("button"); btn.disabled = true;
     try {
       await removeAllAvatars(ME.user.id).catch(() => {});
+      await removeAllBanners(ME.user.id).catch(() => {});
       const { error } = await supabase.rpc("delete_my_account"); if (error) throw error;
       await supabase.auth.signOut({ scope: "local" });
       location.hash = "#/"; toast("Ton compte et toutes tes données ont été supprimés.", 5000);
