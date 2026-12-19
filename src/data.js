@@ -127,3 +127,23 @@ export function similar(a, n = 12, adultOk = false) {
   const own = franchiseKey(a);
   return onePerFranchise(out.sort((x, y) => y[0] - x[0]).map(x => x[1]).filter(b => franchiseKey(b) !== own), n);
 }
+
+/** Films du Studio Ghibli (plus Nausicaä, produit par Topcraft juste avant la création du studio mais considéré comme le premier « Ghibli »). */
+const GHIBLI_EXTRA = new Set([572]);
+let ghibliIdx = null;
+export function isGhibliFilm(a) {
+  if (ghibliIdx === null) ghibliIdx = T.studios.indexOf("Studio Ghibli");
+  return T.format[a.format] === "MOVIE" && (GHIBLI_EXTRA.has(a.id) || a.studios.includes(ghibliIdx)) && !!a.lang;
+}
+/** Films Ghibli, du plus populaire au moins populaire. */
+export const ghibliFilms = () => A.filter(isGhibliFilm);
+/** Bannière « collage » des affiches Ghibli (catalogue et accueil). */
+export function ghibliBannerHTML(films, opts = {}) {
+  const pics = films.filter(a => hdUrl(a, "medium")).slice(0, 7);
+  return `<${opts.href ? `a href="${opts.href}"` : "section"} class="ghb${opts.small ? " sm" : ""}">
+    <span class="ghb-art" aria-hidden="true">${pics.map(a => `<img src="${hdUrl(a, "medium")}" alt="" loading="lazy" referrerpolicy="no-referrer">`).join("")}</span>
+    <span class="ghb-txt"><small>🍃 Collection</small><b>Les films du Studio Ghibli</b>
+      <span>${films.length} films, de <i>Nausicaä</i> au <i>Garçon et le Héron</i> : Totoro, Chihiro, Mononoké, Porco Rosso…</span>
+      ${opts.href ? `<em>Voir la collection →</em>` : ""}</span>
+  </${opts.href ? "a" : "section"}>`;
+}

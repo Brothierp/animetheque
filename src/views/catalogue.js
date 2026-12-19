@@ -1,5 +1,5 @@
 // Vue « Catalogue » : grille d'affiches, barre des genres, panneau de filtres, tri, défilement infini.
-import { A, T, UP, tr, norm, ready, loadChars, onePerFranchise } from "../data.js";
+import { A, T, UP, tr, norm, ready, loadChars, onePerFranchise, isGhibliFilm, ghibliFilms, ghibliBannerHTML } from "../data.js";
 import { ent, adultAllowed, ME } from "../state.js";
 import { $, esc, fmt, grid } from "../ui.js";
 
@@ -78,14 +78,6 @@ function compute() {
   if (S.group) view = onePerFranchise(view);
 }
 
-/** Films du Studio Ghibli (plus Nausicaä, produit par Topcraft avant la création du studio mais considéré comme le premier « Ghibli »). */
-const GHIBLI_EXTRA = new Set([572]);
-let ghibliIdx = null;
-function isGhibliFilm(a) {
-  if (ghibliIdx === null) ghibliIdx = T.studios.indexOf("Studio Ghibli");
-  return T.format[a.format] === "MOVIE" && (GHIBLI_EXTRA.has(a.id) || a.studios.includes(ghibliIdx));
-}
-
 // ---------- Rendu ----------
 const alpha = (x, y) => x.localeCompare(y, "fr", { sensitivity: "base" });
 const ALPHA_KEYS = new Set(["genres", "format", "source", "country"]);   // saisons et diffusion gardent leur ordre naturel
@@ -94,7 +86,8 @@ function genreBar() {
   for (const a of A) if (!a.adult) a.genres.forEach(g => counts[g]++);
   const order = T.genres.map((_, i) => i).filter(i => counts[i] > 0 && T.genres[i] !== "Hentai")
     .sort((a, b) => alpha(tr("genres", T.genres[a]), tr("genres", T.genres[b])));   // ordre alphabétique
-  return order.map(i => `<button type="button" class="gchip${S.genreIn.has(i) ? " on" : S.genreEx.has(i) ? " ex" : ""}" data-g="${i}"
+  return `<button type="button" class="gchip ghibli${S.ghibli ? " on" : ""}" data-ghibli title="Les films du Studio Ghibli">${S.ghibli ? "✓ " : ""}🍃 Ghibli</button>`
+    + order.map(i => `<button type="button" class="gchip${S.genreIn.has(i) ? " on" : S.genreEx.has(i) ? " ex" : ""}" data-g="${i}"
     title="${fmt(counts[i])} titres · 1er clic : inclure, 2e : exclure, 3e : retirer">${S.genreEx.has(i) ? "− " : S.genreIn.has(i) ? "✓ " : ""}${esc(tr("genres", T.genres[i]))}</button>`).join("");
 }
 function activeChips() {
@@ -185,6 +178,7 @@ export function refresh() {
   $("catCount").innerHTML = `<b>${fmt(view.length)}</b> titre${view.length > 1 ? "s" : ""}`;
   $("genreBar").innerHTML = genreBar();
   $("active").innerHTML = activeChips();
+  $("catBanner").innerHTML = S.ghibli ? ghibliBannerHTML(ghibliFilms()) : "";
   const n = filterCount(); $("filtBtn").innerHTML = `<span aria-hidden="true">⚙</span> Filtres${n ? ` <b class="cnt">${n}</b>` : ""}`;
   const dc = $("drCount"); if (dc) dc.textContent = `Voir ${fmt(view.length)} titre${view.length > 1 ? "s" : ""}`;
   shown = 0; $("catGrid").innerHTML = "";
@@ -254,6 +248,7 @@ export function render(el, params) {
     </div>
     <div class="genre-bar" id="genreBar" role="group" aria-label="Genres"></div>
     <div class="active" id="active"></div>
+    <div id="catBanner"></div>
     <div class="grid" id="catGrid"></div>
     <div class="empty" id="catEmpty" hidden><p>Aucun titre ne correspond.</p><button type="button" class="btn" data-rm="lang">Élargir à toutes les disponibilités</button> <button type="button" class="btn" data-rm="all">Effacer les filtres</button></div>
     <p class="end hint" id="catEnd" hidden>Tu as tout vu ! Affine les filtres pour découvrir d'autres titres.</p>
@@ -263,7 +258,9 @@ export function render(el, params) {
   $("sort").addEventListener("change", e => { S.sort = e.target.value; refresh(); });
   $("grp").addEventListener("change", e => { S.group = e.target.checked; refresh(); });
   $("genreBar").addEventListener("click", e => {
-    const b = e.target.closest(".gchip"); if (!b) return; const i = +b.dataset.g;
+    const b = e.target.closest(".gchip"); if (!b) return;
+    if (b.hasAttribute("data-ghibli")) { S.ghibli = !S.ghibli; if ($("drawer")) $("drawer").innerHTML = drawerHTML(); return refresh(); }
+    const i = +b.dataset.g;
     if (S.genreIn.has(i)) { S.genreIn.delete(i); S.genreEx.add(i); } else if (S.genreEx.has(i)) S.genreEx.delete(i); else S.genreIn.add(i);
     refresh();
   });

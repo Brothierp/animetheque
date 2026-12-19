@@ -1,5 +1,5 @@
 // Vue « Accueil » : animé à la une, rangées thématiques, recommandations, genres.
-import { A, T, UP, RELEASING, byId, tr, titleOf, coverStyle, loadDesc, onePerFranchise, franchiseKey, FRANCHISE } from "../data.js";
+import { A, T, UP, RELEASING, byId, tr, titleOf, coverStyle, loadDesc, onePerFranchise, franchiseKey, FRANCHISE, ghibliFilms, ghibliBannerHTML } from "../data.js";
 import { ME, ent, inCollection, onChange, FEATURES } from "../state.js";
 import { esc, fmt, row, cover } from "../ui.js";
 import { loadTopCharacters } from "../chars.js";
@@ -118,6 +118,7 @@ export function render(el) {
     ${row("Les plus populaires", top(20), "#/catalogue?sort=pop")}
     ${row("Les mieux notés", best, "#/catalogue?sort=score")}
     ${row("Pépites à découvrir", gems, "#/catalogue?sort=score&minscore=78", "Très bien notés, moins connus")}
+    ${(() => { const g = ghibliFilms(); return g.length ? ghibliBannerHTML(g, { href: "#/catalogue?ghibli=1", small: true }) + row("Studio Ghibli", g.slice(0, 20), "#/catalogue?ghibli=1") : ""; })()}
     ${(() => { const sc = currentSeason().cur; return row(`Saison ${esc(seasonLabel(sc).toLowerCase())}`, seasonTitles(sc).filter(safe).slice(0, 20), "#/saison", "Les nouveautés et retours de la saison"); })()}
     ${row("Bientôt", soon, "#/catalogue?status=NOT_YET_RELEASED", "Pas encore sortis")}
     <div id="homeTop"></div>
