@@ -1,4 +1,5 @@
 // Vue « Mon compte » : avatar, pseudo, informations, mot de passe, suppression du compte.
+import { bannersOf, paintBanner } from "../banner.js";
 import { supabase } from "../supabase.js";
 import { ME, updateProfile, setProfileLocal, onChange } from "../state.js";
 import { frError, signOut } from "../auth.js";
@@ -23,6 +24,7 @@ function html() {
   const E = [...ME.entries.values()];
   return `<div class="page acc2">
     <div class="cat-top"><h1>Mon compte</h1><div class="cat-tools">${ME.isAdmin ? `<a class="btn primary" href="#/admin">Espace administrateur</a>` : ME.isStaff ? `<a class="btn primary" href="#/admin/signalements">Espace modération</a>` : ""}<button type="button" class="btn" id="signOut2">Se déconnecter</button></div></div>
+    <div class="pbanner empty" id="myBanner" hidden></div>
     <section class="card2 idcard">
       <span id="bigAvatar">${avatarHTML(null, name, "big")}</span>
       <div class="who"><b>${esc(name)}</b><span class="hint">${esc(u.email || "")}</span>
@@ -174,7 +176,11 @@ export function render(el) {
   root = el;
   if (!ME.user) { el.innerHTML = gate("Mon compte", "Connecte-toi pour gérer ton profil, ton avatar et ton compte."); return; }
   if (!ME.ready || !ME.profile) { el.innerHTML = `<div class="page"><p class="loading">Chargement de ton compte…</p></div>`; return; }
-  el.innerHTML = html(); bind(); paintAvatar();
+  el.innerHTML = html(); bind(); paintAvatar(); paintMyBanner();
+}
+async function paintMyBanner() {
+  const m = await bannersOf([ME.user.id]);
+  if (isShown()) paintBanner($("myBanner"), m.get(ME.user.id) || {}, true, paintMyBanner);
 }
 onChange(what => {
   if (!isShown()) return;

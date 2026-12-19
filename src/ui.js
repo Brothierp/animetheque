@@ -1,5 +1,5 @@
 // Composants partagés : cartes d'affiche, menu « + Ajouter », étoiles, rangées.
-import { byId, titleOf, coverStyle, hdUrl, tr, T } from "./data.js";
+import { byId, titleOf, coverStyle, hdUrl, tr, T, englishAlt } from "./data.js";
 import { ME, ent, STATUSES, STATUS_SHORT, setEntry, setInList, createList, sortedLists, requireUser, onChange, setProgress, FEATURES } from "./state.js";
 import { toast } from "./toast.js";
 
@@ -39,7 +39,7 @@ export function card(a, opts = {}) {
       ${opts.remove ? `<button type="button" class="pc-rm" data-act="rm" aria-label="Retirer de la liste">×</button>` : ""}
       ${progressBar(a, e)}
     </div>
-    <a class="pc-t" href="#/anime/${a.id}">${esc(t)}</a>
+    <a class="pc-t" href="#/anime/${a.id}">${esc(t)}</a>${englishAlt(a) ? `<div class="pc-en" title="Nom anglais">${esc(englishAlt(a))}</div>` : ""}
     <div class="pc-sub">${esc(sub)}</div>
   </article>`;
 }

@@ -2,6 +2,7 @@
 // Le lien à partager est https://animetheque.vercel.app/u/<pseudo> (ou /l/<id>) : il affiche un aperçu sur
 // Discord, WhatsApp, Instagram… (fonction Vercel api/share.js) puis ouvre la page.
 import { supabase } from "../supabase.js";
+import { publicBanner, paintBanner } from "../banner.js";
 import { byId } from "../data.js";
 import { adultAllowed } from "../state.js";
 import { esc, fmt, grid, row } from "../ui.js";
@@ -29,6 +30,7 @@ async function renderProfile(el, name) {
   if (!p) return notFound(el, "Ce profil");
   const c = p.counts || {}, since = p.since ? new Date(p.since).toLocaleDateString("fr-FR", { month: "long", year: "numeric" }) : "";
   el.innerHTML = `<div class="page pub">
+    <div class="pbanner" id="pubBanner" hidden></div>
     <div class="pub-h"><div class="pub-av">${esc((p.username || "?")[0].toUpperCase())}</div>
       <div><h1>${esc(p.username)}</h1><p class="hint">Membre de l'Animéthèque${since ? ` depuis ${since}` : ""}</p></div>
       <button type="button" class="btn" data-share>📤 Partager</button></div>
@@ -42,6 +44,7 @@ async function renderProfile(el, name) {
     <p class="hint center">Envie de partager tes goûts toi aussi ? Active ton profil public dans <a href="#/compte">Mon compte</a>.</p>
   </div>`;
   el.querySelector("[data-share]").onclick = () => shareLink(shareUrl("u", p.username), `Le profil anime de ${p.username}`);
+  publicBanner(p.username).then(b => paintBanner(el.querySelector("#pubBanner"), b)).catch(() => {});
 }
 
 async function renderList(el, id) {

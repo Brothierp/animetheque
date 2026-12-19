@@ -275,3 +275,14 @@ notification à Inès : age_flag minor
 nouvel indice (déjà traitée comme mineure) : 1
 moins de 15 ans : 15 ans et plus=false
 statut retiré : majeure=true
+--- bannière de profil
+Alice voit sa bannière : a:154587
+ERROR:  new row for relation "profiles" violates check constraint "profiles_banner_check"
+ERROR:  banner_fanart
+HINT:  Seul un de tes fan arts publiés (hors 18+) peut servir de bannière.
+fan art en bannière : true
+vue par Emma (amie) : 1
+vue par Hugo (sans lien) : 0
+vue sur le profil public : 1
+fan art retiré : chemin=aucun
+bannière du profil public « alice » : f:88888888-0000-0000-0000-000000000001

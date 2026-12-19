@@ -1,5 +1,5 @@
 // Fiche d'un animé, ouverte dans une fenêtre par-dessus la page (#/anime/<id>).
-import { byId, T, tr, titleOf, altTitles, coverStyle, extLink, similar, ready, loadChars, loadDetails, FRANCHISE, KIND_FR, UP } from "../data.js";
+import { byId, T, tr, titleOf, altTitles, englishAlt, coverStyle, extLink, similar, ready, loadChars, loadDetails, FRANCHISE, KIND_FR, UP } from "../data.js";
 import { ME, ent, STATUSES, STATUS_SHORT, setEntry, setInList, clearAnime, adultAllowed, requireUser, onChange, setProgress, FEATURES } from "../state.js";
 import { $, esc, cover, row, starsHTML, openAddMenu } from "../ui.js";
 import { charsOfAnime, imgUrl, ROLE_FR } from "../chars.js";
@@ -81,6 +81,7 @@ function html(a) {
     ${cover(a, "d-cv", "(max-width: 640px) 104px, 160px")}
     <div class="d-title">
       <h1 id="dTitle">${esc(t)}</h1>
+      ${englishAlt(a) ? `<p class="d-en">🇬🇧 En anglais : <b>${esc(englishAlt(a))}</b></p>` : ""}
       ${alts.length ? `<p class="d-alt">${esc(alts.join(" · "))}</p>` : ""}
       <div class="d-meta">${meta.map(m => `<span>${esc(m)}</span>`).join("")}</div>
       <div class="d-score">${a.score ? `<b>${a.score}</b><small>/100</small>` : `<small>Pas encore noté</small>`} ${a.adult ? `<span class="lg A">18+</span>` : ""} ${langs}</div>
