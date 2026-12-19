@@ -1,6 +1,6 @@
 // Vue « Personnages » : recherche, étiquettes (barre rapide + panneau complet), grille de portraits.
-import { norm, titleOf } from "../data.js";
-import { CH, TAGS, CATS, loadCharacters, loadAllCharacters, chReady, imgUrl, visibleApps, mainAnime, onCharsComplete } from "../chars.js";
+import { titleOf } from "../data.js";
+import { CH, TAGS, CATS, loadCharacters, loadAllCharacters, chReady, imgUrl, visibleApps, mainAnime, onCharsComplete, searchChars } from "../chars.js";
 import { adultAllowed, ME } from "../state.js";
 import { $, esc, fmt } from "../ui.js";
 
@@ -31,12 +31,10 @@ export function applyParams(p) {
 }
 
 function compute() {
-  const qs = norm(S.q).split(" ").filter(Boolean), ok = adultAllowed(), tags = [...S.tags];
-  view = CH.filter(c => {
-    if (qs.length && !qs.every(w => c.hay.includes(w))) return false;
-    for (const t of tags) if (!c.tags.includes(t)) return false;
-    return visibleApps(c, ok).length > 0;
-  });
+  const ok = adultAllowed(), tags = [...S.tags];
+  // avec une recherche : classés par pertinence (nom exact, début de nom, surnom, animé, faute de frappe), puis popularité
+  const base = searchChars(S.q, ok) || CH.filter(c => visibleApps(c, ok).length > 0);
+  view = tags.length ? base.filter(c => tags.every(t => c.tags.includes(t))) : base;
   if (S.sort === "az") view.sort((x, y) => x.name.localeCompare(y.name, "fr"));
   else if (S.sort === "img") view.sort((x, y) => (!!y.img - !!x.img) || x.rank - y.rank);
 }
@@ -73,6 +71,7 @@ function refresh() {
   const dc = $("chDrCount"); if (dc) dc.textContent = `Voir ${fmt(view.length)} personnage${view.length > 1 ? "s" : ""}`;
   const d = $("chDrawer"); if (d && d.classList.contains("open")) d.querySelectorAll("[data-t]").forEach(b => b.classList.toggle("on", S.tags.has(+b.dataset.t)));
   shown = 0; $("chGrid").innerHTML = ""; $("chEmpty").hidden = !!view.length;
+  $("chEmptyHint").textContent = !view.length && S.q && !chReady.full ? "La recherche continue dans les autres personnages, en cours de chargement…" : !view.length && S.q && S.tags.size ? "Essaie sans les étiquettes sélectionnées." : "";
   renderMore();
 }
 function countText() {
@@ -115,7 +114,7 @@ export function render(el, params) {
     <div class="cat-top">
       <div><h1>Personnages</h1><div class="count" id="chCount">Chargement…</div></div>
       <div class="cat-tools">
-        <div class="chsearch"><input type="search" id="chq" placeholder="Nom du personnage…" value="${esc(S.q)}" autocomplete="off" aria-label="Rechercher un personnage"></div>
+        <div class="chsearch"><input type="search" id="chq" placeholder="Nom, surnom ou animé : « Gojo », « Levi Attack on Titan »…" value="${esc(S.q)}" autocomplete="off" aria-label="Rechercher un personnage"></div>
         <button type="button" class="btn" id="chFilt">Étiquettes</button>
         <a class="btn" href="#/fanarts" title="Les dessins des membres">🎨 Fan arts</a>
         <label class="sortsel"><span class="sr">Trier par</span><select id="chSort"><option value="fav">Les plus aimés</option><option value="az">Nom A → Z</option><option value="img">Avec image d'abord</option></select></label>
@@ -124,7 +123,7 @@ export function render(el, params) {
     <div class="genre-bar" id="chQuick" role="group" aria-label="Étiquettes rapides"></div>
     <div class="active" id="chActive"></div>
     <div class="cgrid" id="chGrid"><div class="boot"><div class="spinner" aria-hidden="true"></div><p>Chargement des personnages…</p></div></div>
-    <div class="empty" id="chEmpty" hidden><p>Aucun personnage ne correspond.</p><button type="button" class="btn" data-clearall>Effacer les filtres</button></div>
+    <div class="empty" id="chEmpty" hidden><p>Aucun personnage ne correspond.</p><p class="hint" id="chEmptyHint"></p><button type="button" class="btn" data-clearall>Effacer les filtres</button></div>
     <div id="chSentinel" aria-hidden="true"></div>
   </div>`;
   $("chSort").value = S.sort;
