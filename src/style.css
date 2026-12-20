@@ -1113,3 +1113,6 @@ a.ghb:hover { border-color: #6fbf73 } a.ghb:hover em { text-decoration: underlin
 
 @media (max-width: 480px) { .pb-hint { white-space: normal; width: max-content } }
 .pb-act .btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent) }
+/* Boutons de la bannière sur téléphone : compacts, jamais coupés */
+.pb-act { left: 10px; justify-content: flex-end; flex-wrap: wrap }
+@media (max-width: 560px) { .pb-long { display: none } .pb-act { gap: 5px } .pb-act .btn { padding: 6px 10px } }

@@ -59,7 +59,7 @@ export async function paintBanner(box, b, editable = false, onChange = null) {
   const pos = posOf(b);
   box.innerHTML = (src ? `<img src="${esc(src)}" alt="" referrerpolicy="no-referrer" draggable="false" style="object-position:${pos[0]}% ${pos[1]}%">` : "")
     + (st === "pending" ? `<span class="pb-st">⏳ En vérification : visible seulement par toi pour l'instant</span>` : "")
-    + (editable ? `<span class="pb-act">${src ? `<button type="button" class="btn sm" data-banner="move">↕ Repositionner</button>` : ""}<button type="button" class="btn sm" data-banner="pick">🖼️ ${src ? "Changer la bannière" : "Ajouter une bannière"}</button>${b && b.banner ? `<button type="button" class="btn sm" data-banner="remove">Retirer</button>` : ""}</span>` : "");
+    + (editable ? `<span class="pb-act">${src ? `<button type="button" class="btn sm" data-banner="move" aria-label="Repositionner">↕<span class="pb-long"> Repositionner</span></button>` : ""}<button type="button" class="btn sm" data-banner="pick">🖼️ ${src ? `Changer<span class="pb-long"> la bannière</span>` : "Ajouter une bannière"}</button>${b && b.banner ? `<button type="button" class="btn sm" data-banner="remove">Retirer</button>` : ""}</span>` : "");
   const img = box.querySelector("img"); if (img) img.onerror = () => { img.remove(); box.classList.add("empty"); };
   if (editable) box.onclick = async e => {
     const k = e.target.closest("[data-banner]"); if (!k) return;
